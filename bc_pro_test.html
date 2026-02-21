@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>BC Ultimate Road Test</title>
+    <style>
+        body { text-align: center; background: #1a1a1a; color: white; font-family: 'Segoe UI', Arial; }
+        canvas { border: 4px solid #f1c40f; background: #333; display: block; margin: 10px auto; cursor: none; }
+        .dashboard { display: flex; justify-content: center; gap: 20px; font-size: 18px; font-weight: bold; }
+        .indicator { width: 40px; height: 40px; border: 2px solid white; line-height: 40px; border-radius: 5px; }
+        .active { background: #f1c40f; color: black; box-shadow: 0 0 15px #f1c40f; }
+        .alert { color: #e74c3c; font-size: 24px; height: 30px; margin-bottom: 10px; }
+    </style>
+</head>
+<body>
+    <h1>BC Driving Test: Professional Edition</h1>
+    <div class="alert" id="alertMsg"></div>
+    
+    <div class="dashboard">
+        <div id="indL" class="indicator">L</div>
+        <div>Speed: <span id="speedTxt">0</span> km/h <br><small>Limit: <span id="limitTxt">50</span></small></div>
+        <div id="indR" class="indicator">R</div>
+        <div>Score: <span id="scoreTxt">0</span></div>
+    </div>
+
+    <canvas id="gameCanvas" width="500" height="600"></canvas>
+    <p>Arrows: Move | Q/E: Indicators | Space: Brake | P: Parallel Park (at 50 points)</p>
+
+    <script>
+        const canvas = document.getElementById("gameCanvas");
+        const ctx = canvas.getContext("2d");
+
+        let car = { x: 225, y: 480, w: 45, h: 80, speed: 0, targetSpeed: 0 };
+        let roadItems = []; 
+        let score = 0;
+        let speedLimit = 50;
+        let gameActive = true;
+        let indicator = null; // 'L', 'R' or null
+
+        function drawCar() {
+            // Main Body
+            ctx.fillStyle = "#3498db";
+            ctx.fillRect(car.x, car.y, car.w, car.h);
+            
+            // Indicators
+            if (indicator === 'L' && Date.now() % 500 < 250) {
+                ctx.fillStyle = "orange"; ctx.fillRect(car.x, car.y, 10, 10);
+            }
+            if (indicator === 'R' && Date.now() % 500 < 250) {
+                ctx.fillStyle = "orange"; ctx.fillRect(car.x + car.w - 10, car.y, 10, 10);
+            }
+
+            // Brake Lights
+            if (car.targetSpeed === 0) {
+                ctx.fillStyle = "red";
+                ctx.fillRect(car.x + 5, car.y + car.h - 5, 10, 5);
+                ctx.fillRect(car.x + 30, car.y + car.h - 5, 10, 5);
+            }
+        }
+
+        function update() {
+            if (!gameActive) return;
+
+            // Speed Logic
+            if (car.speed > speedLimit + 5) {
+                endGame("POLICE: Speeding Ticket! Test Failed.");
+            }
+
+            // Controls
+            if (keys["ArrowUp"]) car.targetSpeed = 60; 
+            else if (keys["Space"]) car.targetSpeed = 0;
+            else car.targetSpeed = 30;
+
+            // Smooth Speed change
+            car.speed += (car.targetSpeed - car.speed) * 0.05;
+            document.getElementById("speedTxt").innerText = Math.round(car.speed);
+
+            if (keys["ArrowLeft"] && car.x > 50) car.x -= 4;
+            if (keys["ArrowRight"] && car.x < 400) car.x += 4;
+
+            // Draw Road
+            ctx.clearRect(0, 0, 500, 600);
+            ctx.fillStyle = "#444"; ctx.fillRect(50, 0, 400, 600);
+            
+            // Dashed Line
+            ctx.strokeStyle = "white"; ctx.setLineDash([20, 20]);
+            ctx.beginPath(); ctx.moveTo(250, 0); ctx.lineTo(250, 600); ctx.stroke();
+
+            // Obstacles & Signs Logic
+            roadItems.forEach((item, i) => {
+                item.y += (car.speed / 10);
+                
+                if (item.type === 'limit') {
+                    ctx.fillStyle = "white"; ctx.beginPath(); ctx.arc(470, item.y, 25, 0, Math.PI*2); ctx.fill();
+                    ctx.strokeStyle = "red"; ctx.lineWidth = 5; ctx.stroke();
+                    ctx.fillStyle = "black"; ctx.font = "bold 20px Arial"; ctx.fillText(item.val, 458, item.y + 7);
+                    if (Math.abs(car.y - item.y) < 10) speedLimit = item.val;
+                }
+
+                if (item.y > 700) { roadItems.splice(i, 1); score += 2; }
+            });
+
+            drawCar();
+            document.getElementById("scoreTxt").innerText = score;
+            document.getElementById("limitTxt").innerText = speedLimit;
+            requestAnimationFrame(update);
+        }
+
+        function endGame(msg) {
+            gameActive = false;
+            document.getElementById("alertMsg").innerText = msg;
+            setTimeout(() => location.reload(), 3000);
+        }
+
+        let keys = {};
+        window.onkeydown = e => {
+            keys[e.code] = true;
+            if(e.code === 'KeyQ') { indicator = 'L'; document.getElementById("indL").className = "indicator active"; document.getElementById("indR").className = "indicator"; }
+            if(e.code === 'KeyE') { indicator = 'R'; document.getElementById("indR").className = "indicator active"; document.getElementById("indL").className = "indicator"; }
+        };
+        window.onkeyup = e => keys[e.code] = false;
+
+        // Spawn Items
+        setInterval(() => {
+            if(!gameActive) return;
+            let type = Math.random() > 0.5 ? 'limit' : 'other';
+            if (type === 'limit') roadItems.push({ type: 'limit', y: -50, val: Math.random() > 0.5 ? 30 : 50 });
+        }, 4000);
+
+        update();
+    </script>
+</body>
+</html>

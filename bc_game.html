@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>BC Road Test Game</title>
+    <style>
+        body { text-align: center; background: #2c3e50; color: white; font-family: Arial; }
+        canvas { border: 5px solid #ecf0f1; background: #34495e; display: block; margin: 20px auto; }
+        .info { font-size: 18px; margin-top: 10px; }
+    </style>
+</head>
+<body>
+    <h1>BC Road Test Simulation</h1>
+    <p>Use <b>Left</b> and <b>Right</b> Arrow Keys to Drive</p>
+    <canvas id="gameCanvas" width="400" height="500"></canvas>
+    <div class="info" id="scoreBoard">Score: 0</div>
+
+    <script>
+        const canvas = document.getElementById("gameCanvas");
+        const ctx = canvas.getContext("2d");
+
+        let car = { x: 175, y: 400, w: 50, h: 80, speed: 5 };
+        let obstacles = [];
+        let score = 0;
+        let gameActive = true;
+
+        // કારનો ફોટો લોડ કરવાને બદલે અત્યારે બ્લુ બોક્સ રાખ્યું છે
+        function drawCar() {
+            ctx.fillStyle = "#3498db"; // Blue Car
+            ctx.fillRect(car.x, car.y, car.w, car.h);
+            // કારની લાઈટ્સ
+            ctx.fillStyle = "yellow";
+            ctx.fillRect(car.x + 5, car.y, 10, 5);
+            ctx.fillRect(car.x + 35, car.y, 10, 5);
+        }
+
+        function createObstacle() {
+            let x = Math.random() * (canvas.width - 50);
+            obstacles.push({ x: x, y: -50, w: 50, h: 50, speed: 4 + (score / 5) });
+        }
+
+        function drawObstacles() {
+            ctx.fillStyle = "#e74c3c"; // Red Obstacle
+            obstacles.forEach((obs, index) => {
+                obs.y += obs.speed;
+                ctx.fillRect(obs.x, obs.y, obs.w, obs.h);
+
+                // ટક્કર ચેક કરો
+                if (car.x < obs.x + obs.w && car.x + car.w > obs.x &&
+                    car.y < obs.y + obs.h && car.y + car.h > obs.y) {
+                    gameActive = false;
+                    alert("Game Over! BC Road Test Failed. Score: " + score);
+                    location.reload(); 
+                }
+
+                // સ્કોર વધારો
+                if (obs.y > canvas.height) {
+                    obstacles.splice(index, 1);
+                    score++;
+                    document.getElementById("scoreBoard").innerHTML = "Score: " + score;
+                }
+            });
+        }
+
+        // કીબોર્ડ કંટ્રોલ
+        let keys = {};
+        window.addEventListener("keydown", e => keys[e.code] = true);
+        window.addEventListener("keyup", e => keys[e.code] = false);
+
+        function update() {
+            if (!gameActive) return;
+
+            if (keys["ArrowLeft"] && car.x > 0) car.x -= car.speed;
+            if (keys["ArrowRight"] && car.x < canvas.width - car.w) car.x += car.speed;
+
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            
+            // રસ્તાની લાઈન
+            ctx.strokeStyle = "white";
+            ctx.setLineDash([20, 20]);
+            ctx.beginPath();
+            ctx.moveTo(200, 0); ctx.lineTo(200, 500);
+            ctx.stroke();
+
+            drawCar();
+            drawObstacles();
+
+            requestAnimationFrame(update);
+        }
+
+        setInterval(() => { if(gameActive) createObstacle(); }, 1500);
+        update();
+    </script>
+</body>
+</html>
+<!DOCTYPE html>
+<html>
+<head>
+    <title>BC Road Test Game - Stop Sign Edition</title>
+    <style>
+        body { text-align: center; background: #2c3e50; color: white; font-family: Arial; }
+        canvas { border: 5px solid #ecf0f1; background: #34495e; display: block; margin: 20px auto; }
+        .info { font-size: 20px; margin-top: 10px; background: rgba(0,0,0,0.5); padding: 10px; display: inline-block; border-radius: 5px; }
+        .warning { color: #f1c40f; font-weight: bold; }
+    </style>
+</head>
+<body>
+    <h1>BC Road Test: Stop Sign Challenge</h1>
+    <p>Arrows to <b>Move</b> | Hold <b>Space Bar</b> to STOP at Signs</p>
+    <canvas id="gameCanvas" width="400" height="550"></canvas>
+    <div class="info" id="scoreBoard">Score: 0</div>
+    <div class="info warning" id="msg">Drive Safely!</div>
+
+    <script>
+        const canvas = document.getElementById("gameCanvas");
+        const ctx = canvas.getContext("2d");
+
+        let car = { x: 175, y: 450, w: 40, h: 70, speed: 5 };
+        let obstacles = [];
+        let stopSigns = [];
+        let score = 0;
+        let gameActive = true;
+        let isStopped = false;
+
+        function drawCar() {
+            ctx.fillStyle = isStopped ? "#f1c40f" : "#3498db"; 
+            ctx.fillRect(car.x, car.y, car.w, car.h);
+            // Roof
+            ctx.fillStyle = "#2980b9";
+            ctx.fillRect(car.x + 5, car.y + 15, 30, 40);
+        }
+
+        function createStopSign() {
+            if (Math.random() > 0.7) { // 30% chance for stop sign
+                stopSigns.push({ x: 340, y: -50, size: 40, passed: false });
+            }
+        }
+
+        function drawStopSigns() {
+            stopSigns.forEach((sign, index) => {
+                sign.y += 3; // Sign move speed
+
+                // Draw Octagon Stop Sign
+                ctx.fillStyle = "red";
+                ctx.beginPath();
+                ctx.moveTo(sign.x + 10, sign.y);
+                ctx.lineTo(sign.x + 30, sign.y);
+                ctx.lineTo(sign.x + 40, sign.y + 10);
+                ctx.lineTo(sign.x + 40, sign.y + 30);
+                ctx.lineTo(sign.x + 30, sign.y + 40);
+                ctx.lineTo(sign.x + 10, sign.y + 40);
+                ctx.lineTo(sign.x, sign.y + 30);
+                ctx.lineTo(sign.x, sign.y + 10);
+                ctx.closePath();
+                ctx.fill();
+                
+                ctx.fillStyle = "white";
+                ctx.font = "bold 12px Arial";
+                ctx.fillText("STOP", sign.x + 4, sign.y + 25);
+
+                // Check for Stop Rule
+                if (sign.y > 350 && sign.y < 450 && !sign.passed) {
+                    if (!isStopped) {
+                        gameActive = false;
+                        document.getElementById("msg").innerHTML = "FAILED! You didn't stop at the sign!";
+                        setTimeout(() => location.reload(), 2000);
+                    } else {
+                        sign.passed = true;
+                        score += 5;
+                    }
+                }
+
+                if (sign.y > canvas.height) stopSigns.splice(index, 1);
+            });
+        }
+
+        function createObstacle() {
+            let x = Math.random() * (canvas.width - 100) + 20;
+            obstacles.push({ x: x, y: -50, w: 50, h: 50, speed: 4 });
+        }
+
+        function drawObstacles() {
+            ctx.fillStyle = "#e74c3c";
+            obstacles.forEach((obs, index) => {
+                obs.y += obs.speed;
+                ctx.fillRect(obs.x, obs.y, obs.w, obs.h);
+
+                if (car.x < obs.x + obs.w && car.x + car.w > obs.x &&
+                    car.y < obs.y + obs.h && car.y + car.h > obs.y) {
+                    gameActive = false;
+                    alert("Crash! Test Failed.");
+                    location.reload();
+                }
+
+                if (obs.y > canvas.height) {
+                    obstacles.splice(index, 1);
+                    score++;
+                }
+            });
+        }
+
+        let keys = {};
+        window.addEventListener("keydown", e => {
+            keys[e.code] = true;
+            if(e.code === "Space") isStopped = true;
+        });
+        window.addEventListener("keyup", e => {
+            keys[e.code] = false;
+            if(e.code === "Space") isStopped = false;
+        });
+
+        function update() {
+            if (!gameActive) return;
+
+            if (!isStopped) {
+                if (keys["ArrowLeft"] && car.x > 50) car.x -= car.speed;
+                if (keys["ArrowRight"] && car.x < 310) car.x += car.speed;
+            }
+
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            
+            // Road markings
+            ctx.strokeStyle = "white";
+            ctx.setLineDash([20, 20]);
+            ctx.beginPath();
+            ctx.moveTo(200, 0); ctx.lineTo(200, 550);
+            ctx.stroke();
+
+            drawStopSigns();
+            drawObstacles();
+            drawCar();
+
+            document.getElementById("scoreBoard").innerHTML = "Score: " + score;
+            requestAnimationFrame(update);
+        }
+
+        setInterval(() => { if(gameActive) createObstacle(); }, 2000);
+        setInterval(() => { if(gameActive) createStopSign(); }, 5000);
+        update();
+    </script>
+</body>
+</html>
